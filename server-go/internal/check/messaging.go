@@ -9,12 +9,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
 	jsonata "github.com/blues/jsonata-go"
+	"github.com/coder/websocket"
 	paho "github.com/eclipse/paho.mqtt.golang"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/sasl"
@@ -55,8 +57,9 @@ func mqttBroker(m monitor.Monitor) string {
 func runMQTT(ctx context.Context, m monitor.Monitor) monitor.Result {
 	id := make([]byte, 4)
 	_, _ = rand.Read(id)
+	broker := mqttBroker(m)
 	options := paho.NewClientOptions().
-		AddBroker(mqttBroker(m)).
+		AddBroker(broker).
 		SetClientID("uptime-kuma_" + hex.EncodeToString(id)).
 		SetUsername(m.MQTTUsername).
 		SetPassword(m.MQTTPassword).
@@ -66,6 +69,13 @@ func runMQTT(ctx context.Context, m monitor.Monitor) monitor.Result {
 		SetTLSConfig(&tls.Config{MinVersion: tls.VersionTLS12})
 	if deadline, ok := ctx.Deadline(); ok {
 		options.SetConnectTimeout(time.Until(deadline))
+	}
+	if strings.HasPrefix(broker, "ws") {
+		// paho's own WebSocket dialer is gorilla/websocket (GO-2026-6278), so ws:// and wss:// go
+		// through coder/websocket, as the WebSocket monitor does.
+		options.SetCustomOpenConnectionFn(func(uri *url.URL, o paho.ClientOptions) (net.Conn, error) {
+			return dialMQTTWebSocket(ctx, uri, o.TLSConfig)
+		})
 	}
 	client := paho.NewClient(options)
 	connect := client.Connect()
@@ -102,6 +112,17 @@ func runMQTT(ctx context.Context, m monitor.Monitor) monitor.Result {
 		return monitor.Result{Msg: "Timeout, Message not received"}
 	}
 	return judgeMQTT(m, got.topic, got.payload)
+}
+
+func dialMQTTWebSocket(ctx context.Context, uri *url.URL, tlsConfig *tls.Config) (net.Conn, error) {
+	// The handshake needs HTTP/1.1, so no TLSNextProto; the proxy is paho's default.
+	transport := &http.Transport{Proxy: http.ProxyFromEnvironment, TLSClientConfig: tlsConfig, TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{}}
+	conn, _, err := websocket.Dial(ctx, uri.String(), &websocket.DialOptions{HTTPClient: &http.Client{Transport: transport}, Subprotocols: []string{"mqtt"}})
+	if err != nil {
+		return nil, err
+	}
+	// The check's context bounds the connection's life, so a hung broker cannot outlive it.
+	return websocket.NetConn(ctx, conn, websocket.MessageBinary), nil
 }
 
 func judgeMQTT(m monitor.Monitor, topic, payload string) monitor.Result {
