@@ -77,6 +77,9 @@ func sendSMTP(c *call) error {
 	if err != nil {
 		return err
 	}
+	if c.t("smtpSubjectTime") {
+		subject = "[" + c.alertTime() + "] " + subject
+	}
 
 	from, err := mail.ParseAddress(c.s("smtpFrom"))
 	if err != nil {
@@ -145,6 +148,15 @@ func SendMail(ctx context.Context, env *Env, config M, to, subject, body string,
 		}
 	}
 	return deliver(ctx, c, from.Address, []string{recipient.Address}, message)
+}
+
+// alertTime is when the alert happened, so a recipient can tell a late delivery (such as one
+// held in an outbox) from a late alert.
+func (c *call) alertTime() string {
+	if c.hasBeat() && c.bs("localDateTime") != "" {
+		return c.bs("localDateTime") + " " + c.bs("timezone")
+	}
+	return c.env.Now().UTC().Format("2006-01-02 15:04:05") + " UTC"
 }
 
 // buildMail encodes the message. BCC recipients only appear in the envelope.

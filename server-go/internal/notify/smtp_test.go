@@ -338,3 +338,15 @@ func TestSendMailUsesOnlyItsOwnRecipientAndText(t *testing.T) {
 		t.Error("a header with a line break was accepted")
 	}
 }
+
+func TestSMTPSubjectTime(t *testing.T) {
+	server := startMail(t, "plain")
+	message := beatMessage(statusDown)
+	message.Beat["localDateTime"], message.Beat["timezone"] = "2026-01-02 11:04:05", "Asia/Hong_Kong"
+	if err := sendMail(server.config(M{"smtpIgnoreSTARTTLS": true, "smtpSubjectTime": true}), message); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(server.messages[0].data, "Subject: [2026-01-02 11:04:05 Asia/Hong_Kong] [Site] msg") {
+		t.Errorf("subject: %s", server.messages[0].data)
+	}
+}
