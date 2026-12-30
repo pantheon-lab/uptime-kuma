@@ -509,6 +509,8 @@ import { PrismEditor } from "vue-prism-editor";
 import "vue-prism-editor/dist/prismeditor.min.css";
 import ScreenshotDialog from "../components/ScreenshotDialog.vue";
 
+const pushExamples = import.meta.glob("../push-examples/*/index.*", { query: "?raw", import: "default", eager: true });
+
 export default {
     components: {
         Uptime,
@@ -1001,14 +1003,16 @@ export default {
             return highlight(code, languages.js);
         },
 
+        /**
+         * Show the chosen example, with this monitor's interval and push URL
+         * @returns {void}
+         */
         loadPushExample() {
-            this.pushMonitor.code = "";
-            this.$root.getSocket().emit("getPushExample", this.pushMonitor.currentExample, (res) => {
-                let code = res.code
-                    .replace("60", this.monitor.interval)
-                    .replace("https://example.com/api/push/key?status=up&msg=OK&ping=", this.pushURL);
-                this.pushMonitor.code = code;
-            });
+            const folder = `../push-examples/${this.pushMonitor.currentExample}/`;
+            const path = Object.keys(pushExamples).find((key) => key.startsWith(folder));
+            this.pushMonitor.code = pushExamples[path]
+                .replace("60", this.monitor.interval)
+                .replace("https://example.com/api/push/key?status=up&msg=OK&ping=", this.pushURL);
         },
 
         secondsToHumanReadableFormat(seconds) {

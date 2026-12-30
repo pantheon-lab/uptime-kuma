@@ -123,7 +123,16 @@ export class RealtimeClient {
 
     private fire(event: string, ...args: unknown[]): void {
         for (const listener of [...(this.listeners.get(event) ?? [])]) {
+            this.call(listener, args);
+        }
+    }
+
+    /** Run a listener. Its error is the page's, so it must not end the stream that delivered the event. */
+    private call(listener: Listener, args: unknown[]): void {
+        try {
             listener(...args);
+        } catch (e) {
+            console.error("A realtime listener failed", e);
         }
     }
 
@@ -241,7 +250,9 @@ export class RealtimeClient {
             const [ackId, ...args] = payload;
             const callback = this.acks.get(ackId);
             this.acks.delete(ackId);
-            callback?.(...args);
+            if (callback) {
+                this.call(callback, args);
+            }
         } else if (event === "message") {
             const [name, ...args] = payload;
             this.fire(name, ...args);
