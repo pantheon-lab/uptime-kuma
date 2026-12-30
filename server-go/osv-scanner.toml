@@ -2,6 +2,6 @@
 # that it's looked at again: see .github/workflows/osv-scanner.yml.
 
 [[IgnoredVulns]]
-id = "GO-2026-5932"
+id = "GHSA-fjhj-hvgg-j937"
 ignoreUntil = 2027-02-09
-reason = "golang.org/x/crypto/openpgp is unmaintained: no package here imports it, directly or through a dependency (go list -deps), so it isn't in the binary. The fix, removing it, isn't in a tagged x/crypto release yet."
+reason = "Matches otlptrace, for which the advisory's data has no fixed version. Its text limits that module to v1.2.0 and earlier, before the retry code moved to the exporters; otlptracegrpc and otlpmetricgrpc are at 1.48.0, which has the fix."

@@ -2,9 +2,9 @@
 # so that it's looked at again: see .github/workflows/osv-scanner.yml.
 
 [[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2027-02-09
-reason = "minimatch 10, under @typescript-eslint (lint only, a dev dependency): the fix is minimatch 11, which typescript-eslint doesn't take yet. The globs are this repository's own lint config, not untrusted input."
+id = "GHSA-p9q2-3w37-w9wr"
+ignoreUntil = 2027-01-08
+reason = "minimatch 11, under @typescript-eslint (lint only, a dev dependency): the fix, 11.0.25 of 2026-12-25, is newer than .npmrc's min-release-age allows until 2027-01-01. Then run npm update minimatch and remove this. The globs are this repository's own lint config, not untrusted input."
 
 [[IgnoredVulns]]
 id = "GHSA-qr28-fpjm-wq7f"
