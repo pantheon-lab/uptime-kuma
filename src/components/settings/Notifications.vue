@@ -13,6 +13,8 @@
                     {{ notification.name }}
                     <br />
                     <a href="#" @click="$refs.notificationDialog.show(notification.id)">{{ $t("Edit") }}</a>
+                    |
+                    <a href="#" @click="$refs.notificationDialog.showClone(notification.id)">{{ $t("Clone") }}</a>
                 </li>
             </ul>
 
