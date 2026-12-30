@@ -457,6 +457,20 @@ export default {
         },
 
         /**
+         * Show dialog to add a new notification, filled in from an existing one
+         * @param {number} notificationID ID of notification to clone
+         * @returns {void}
+         */
+        showClone(notificationID) {
+            this.show(notificationID);
+
+            // Without an id, saving adds a new notification
+            this.id = null;
+            this.notification.name = this.$t("cloneOf", [this.notification.name]);
+            this.notification.isDefault = false;
+        },
+
+        /**
          * Submit the form to the server
          * @returns {void}
          */
